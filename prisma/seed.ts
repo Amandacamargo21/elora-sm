@@ -66,6 +66,79 @@ async function main() {
 
   console.log('✅ Client user created:', clientUser.email);
 
+  // Buscar o profissional criado
+  const professional = await prisma.professional.findUnique({
+    where: { userId: professionalUser.id }
+  });
+
+  if (professional) {
+    // Criar horários de exemplo para o profissional (Segunda a Sexta)
+    for (let day = 1; day <= 5; day++) {
+      await prisma.schedule.upsert({
+        where: {
+          id: `schedule-${day}-morning`
+        },
+        update: {},
+        create: {
+          id: `schedule-${day}-morning`,
+          professionalId: professional.id,
+          dayOfWeek: day,
+          startTime: '08:00',
+          endTime: '12:00',
+          active: true
+        }
+      });
+
+      await prisma.schedule.upsert({
+        where: {
+          id: `schedule-${day}-afternoon`
+        },
+        update: {},
+        create: {
+          id: `schedule-${day}-afternoon`,
+          professionalId: professional.id,
+          dayOfWeek: day,
+          startTime: '14:00',
+          endTime: '18:00',
+          active: true
+        }
+      });
+    }
+
+    console.log('✅ Schedules created for professional');
+
+    // Buscar o cliente criado
+    const client = await prisma.client.findUnique({
+      where: { userId: clientUser.id }
+    });
+
+    if (client) {
+      // Criar um agendamento de exemplo (próxima segunda-feira às 10:00)
+      const nextMonday = new Date();
+      nextMonday.setDate(nextMonday.getDate() + ((1 + 7 - nextMonday.getDay()) % 7 || 7));
+      nextMonday.setHours(0, 0, 0, 0);
+
+      await prisma.appointment.upsert({
+        where: {
+          id: 'appointment-example-1'
+        },
+        update: {},
+        create: {
+          id: 'appointment-example-1',
+          clientId: client.id,
+          professionalId: professional.id,
+          date: nextMonday,
+          startTime: '10:00',
+          endTime: '11:00',
+          status: 'SCHEDULED',
+          notes: 'Consulta de rotina'
+        }
+      });
+
+      console.log('✅ Sample appointment created');
+    }
+  }
+
   console.log('🎉 Database seeded successfully!');
 }
 
