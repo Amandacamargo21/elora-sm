@@ -1,0 +1,118 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model - Base para autenticação
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      UserRole
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  professional Professional?
+  client       Client?
+
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  PROFESSIONAL
+  CLIENT
+}
+
+// Professional model - Profissionais de saúde
+model Professional {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  name           String
+  cpf            String   @unique
+  phone          String
+  specialization String
+  license        String   @unique // CRM, CRO, etc
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+  schedules    Schedule[]
+
+  @@map("professionals")
+}
+
+// Client model - Pacientes/Clientes
+model Client {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  name      String
+  cpf       String   @unique
+  phone     String
+  birthDate DateTime
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@map("clients")
+}
+
+// Schedule model - Horários disponíveis dos profissionais
+model Schedule {
+  id             String   @id @default(uuid())
+  professionalId String
+  dayOfWeek      Int // 0-6 (Domingo-Sábado)
+  startTime      String // HH:mm
+  endTime        String // HH:mm
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@map("schedules")
+}
+
+// Appointment model - Agendamentos
+model Appointment {
+  id             String            @id @default(uuid())
+  clientId       String
+  professionalId String
+  date           DateTime
+  startTime      String // HH:mm
+  endTime        String // HH:mm
+  status         AppointmentStatus @default(SCHEDULED)
+  notes          String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  // Relations
+  client       Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@map("appointments")
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
